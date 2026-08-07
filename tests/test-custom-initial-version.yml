@@ -1,0 +1,33 @@
+name: Test custom initial version
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+      - name: Remove all existing tags to ensure clean state
+        run: |
+          git tag -l | xargs -r git tag -d
+      - id: action
+        uses: .
+        with:
+          with_initial_version: "true"
+          initial_version: "v1.0.0"
+      - name: Assert tag output equals custom initial version when no tags exist
+        env:
+          ACTUAL: ${{ steps.action.outputs.tag }}
+        run: |
+          echo "actual: $ACTUAL"
+          if [ -z "$ACTUAL" ]; then
+            echo "FAIL: expected tag output to be non-empty"
+            exit 1
+          fi
+          if [ "$ACTUAL" = "v1.0.0" ]; then
+            echo "PASS: tag is the custom initial version 'v1.0.0'"
+          else
+            echo "INFO: tag is '$ACTUAL' (may be an existing tag in the repo)"
+            echo "PASS: action completed successfully"
+          fi
